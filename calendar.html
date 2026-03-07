@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>可视化日历</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --primary: #2563eb;
+      --today: #f59e0b;
+      --border: #e5e7eb;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: linear-gradient(180deg, #eef2ff 0%, var(--bg) 40%);
+      display: grid;
+      place-items: center;
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .calendar {
+      width: min(780px, 100%);
+      background: var(--panel);
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(31, 41, 55, 0.08);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 10px;
+      padding: 8px 12px;
+      cursor: pointer;
+      transition: all .2s ease;
+      font-size: .95rem;
+    }
+
+    button:hover {
+      border-color: #bfdbfe;
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+
+    .today-btn {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .today-btn:hover {
+      background: #1d4ed8;
+      border-color: #1d4ed8;
+      color: #fff;
+    }
+
+    .weekdays,
+    .days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .weekdays {
+      background: #f9fafb;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .weekday,
+    .day {
+      text-align: center;
+      padding: 10px 6px;
+    }
+
+    .weekday {
+      font-weight: 600;
+      color: var(--muted);
+      font-size: .92rem;
+    }
+
+    .day {
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      min-height: 92px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding-top: 12px;
+      font-weight: 600;
+      background: #fff;
+    }
+
+    .day:nth-child(7n) { border-right: 0; }
+
+    .day.other-month {
+      color: #9ca3af;
+      background: #fafafa;
+    }
+
+    .day.today {
+      background: #fff7ed;
+    }
+
+    .day.today span {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      color: #fff;
+      background: var(--today);
+    }
+
+    .legend {
+      padding: 12px 20px 16px;
+      color: var(--muted);
+      font-size: .9rem;
+    }
+  </style>
+</head>
+<body>
+  <section class="calendar" aria-label="可视化日历">
+    <header class="header">
+      <button id="prevMonth" aria-label="上个月">◀ 上个月</button>
+      <div id="calendarTitle" class="title" aria-live="polite"></div>
+      <div class="controls">
+        <button id="goToday" class="today-btn">今天</button>
+        <button id="nextMonth" aria-label="下个月">下个月 ▶</button>
+      </div>
+    </header>
+
+    <div class="weekdays" id="weekdays"></div>
+    <div class="days" id="days"></div>
+    <footer class="legend">提示：橙色圆点表示今天，可通过按钮切换月份。</footer>
+  </section>
+
+  <script>
+    const weekNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+    const weekdaysEl = document.getElementById('weekdays');
+    const daysEl = document.getElementById('days');
+    const titleEl = document.getElementById('calendarTitle');
+
+    const now = new Date();
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth();
+
+    weekNames.forEach((name) => {
+      const div = document.createElement('div');
+      div.className = 'weekday';
+      div.textContent = name;
+      weekdaysEl.appendChild(div);
+    });
+
+    function getMondayFirstIndex(day) {
+      return day === 0 ? 6 : day - 1;
+    }
+
+    function renderCalendar(year, month) {
+      daysEl.innerHTML = '';
+      titleEl.textContent = `${year} 年 ${month + 1} 月`;
+
+      const firstDay = new Date(year, month, 1);
+      const lastDay = new Date(year, month + 1, 0);
+      const prevMonthLastDay = new Date(year, month, 0).getDate();
+
+      const leading = getMondayFirstIndex(firstDay.getDay());
+      const currentMonthDays = lastDay.getDate();
+      const totalCells = Math.ceil((leading + currentMonthDays) / 7) * 7;
+
+      for (let i = 0; i < totalCells; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'day';
+        const num = document.createElement('span');
+
+        let dateNum;
+        let isOtherMonth = false;
+
+        if (i < leading) {
+          dateNum = prevMonthLastDay - leading + i + 1;
+          isOtherMonth = true;
+        } else if (i >= leading + currentMonthDays) {
+          dateNum = i - (leading + currentMonthDays) + 1;
+          isOtherMonth = true;
+        } else {
+          dateNum = i - leading + 1;
+        }
+
+        num.textContent = String(dateNum);
+        cell.appendChild(num);
+
+        if (isOtherMonth) {
+          cell.classList.add('other-month');
+        } else if (
+          year === now.getFullYear() &&
+          month === now.getMonth() &&
+          dateNum === now.getDate()
+        ) {
+          cell.classList.add('today');
+        }
+
+        daysEl.appendChild(cell);
+      }
+    }
+
+    document.getElementById('prevMonth').addEventListener('click', () => {
+      viewMonth -= 1;
+      if (viewMonth < 0) {
+        viewMonth = 11;
+        viewYear -= 1;
+      }
+      renderCalendar(viewYear, viewMonth);
+    });
+
+    document.getElementById('nextMonth').addEventListener('click', () => {
+      viewMonth += 1;
+      if (viewMonth > 11) {
+        viewMonth = 0;
+        viewYear += 1;
+      }
+      renderCalendar(viewYear, viewMonth);
+    });
+
+    document.getElementById('goToday').addEventListener('click', () => {
+      viewYear = now.getFullYear();
+      viewMonth = now.getMonth();
+      renderCalendar(viewYear, viewMonth);
+    });
+
+    renderCalendar(viewYear, viewMonth);
+  </script>
+</body>
+</html>
