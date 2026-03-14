@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>网页日历</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="calendar-app" aria-label="日历应用">
+      <header class="calendar-header">
+        <div class="left-controls">
+          <button id="prevMonth" aria-label="上一个月">◀</button>
+          <button id="nextMonth" aria-label="下一个月">▶</button>
+          <button id="goToday" class="today-btn" aria-label="回到今天">今天</button>
+        </div>
+
+        <h1 id="monthTitle" aria-live="polite"></h1>
+
+        <div class="right-controls">
+          <label>
+            <span class="sr-only">选择年份</span>
+            <select id="yearSelect" aria-label="选择年份"></select>
+          </label>
+          <label>
+            <span class="sr-only">选择月份</span>
+            <select id="monthSelect" aria-label="选择月份"></select>
+          </label>
+        </div>
+      </header>
+
+      <section class="calendar-grid" aria-label="月历">
+        <div class="weekdays" id="weekdayRow"></div>
+        <div class="days" id="dayGrid"></div>
+      </section>
+
+      <p class="selected-info" id="selectedInfo">已选日期：未选择</p>
+    </main>
+
+    <script src="script.js"></script>
+  </body>
+</html>
